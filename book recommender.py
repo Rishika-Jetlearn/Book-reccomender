@@ -31,7 +31,7 @@ def best_book():
 
     index=mapping[title]
 
-    scores=list(enumerate(similarity_score[index]))
+    scores=list(enumerate(similarity_score[index].flatten()))
 
     sorted_books=sorted(scores,key=lambda x:x[1], reverse=True)
 
@@ -43,11 +43,60 @@ def best_book():
     ans.config(text="\n\n".join(final.tolist()))
 
 
+
+def recommend_by_author():
+    author_name = show_author()
+    
+    if author_name is None:
+        ans.config(text="Please select an author")
+        return
+
+
+    filtered_books = books[books["author"] == author_name]
+
+    if filtered_books.empty:
+        ans.config(text="No books found for this author")
+        return
+
+    
+    filtered_index = filtered_books.index
+    scores = []
+    for idx in filtered_index:
+        scores.append((idx, similarity_score[idx].mean())) 
+
+    sorted_books = sorted(scores, key=lambda x: x[1], reverse=True)
+
+    top_ten = sorted_books[:10]
+    top_ten_index = [i[0] for i in top_ten]
+    
+    final = books["title"].iloc[top_ten_index]
+    
+    ans.config(text="\n".join(final.tolist()))
+
+
+
 def show():
     select=lb.curselection()
     if not select:
         return None
     return lb.get(select[0])
+
+def show_author():
+    select = author_lb.curselection()
+    if not select:
+        return None
+    return author_lb.get(select[0])
+
+def show_books_list():
+    lb.pack_forget() 
+    author_lb.pack_forget()  
+    lb.pack() 
+
+def show_authors_list():
+    lb.pack_forget()  
+    author_lb.pack_forget() 
+    author_lb.pack()  
+
 window=Tk()
 window.geometry("500x500")
 window.title("book recommender")
@@ -56,6 +105,13 @@ sb=Scrollbar(window,width=30)
 
 lb=Listbox(window,yscrollcommand=sb.set)
 lb.pack()
+
+author_lb = Listbox(window)
+author_lb.pack()
+
+ans = Label(window)
+ans.pack()
+
 sb.pack(side=LEFT,fill=Y)
 sb.config(command=lb.yview)
 
@@ -70,17 +126,14 @@ ans.pack()
 for i, title in enumerate(books["title"]):
     lb.insert(i, title)
 
-b=Button(window,text="go",command=best_book)
-b.pack()
+for i, author in enumerate(books["author"].unique()):
+    author_lb.insert(i, author)
+
+book_button = Button(window, text="Recommend Based on Book", command=lambda: [show_books_list(), ans.config(text="Please select a book")])
+book_button.pack()
+
+author_button = Button(window, text="Recommend Based on Author", command=lambda: [show_authors_list(), ans.config(text="Please select an author")])
+author_button.pack()
 
 
 window.mainloop()
-
-# #error
-# Traceback (most recent call last):
-#   File "C:\Users\Manisha\AppData\Local\Programs\Python\Python313\Lib\tkinter\__init__.py", line 2068, in __call__
-#     return self.func(*args)
-#            ~~~~~~~~~^^^^^^^
-#   File "c:\Users\Manisha\Desktop\Jetlearn-python-rishika\ML-and-AI\book recommender.py", line 36, in best_book
-#     sorted_books=sorted(scores,key=lambda x:x[1], reverse=True)
-# ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
