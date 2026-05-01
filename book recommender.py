@@ -3,6 +3,8 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import linear_kernel
 
+mode = None 
+
 books=pd.read_csv(r"C:\Users\Manisha\Desktop\Jetlearn-python-rishika\ML-and-AI\Books.csv")
 books.info()
 
@@ -23,8 +25,10 @@ mapping=pd.Series(books.index,index=books["title"])
 print(mapping)
 
 def best_book():
-    title = show()
     
+    
+    title = show()
+
     if title is None:
         ans.config(text="Please select a book")
         return
@@ -88,40 +92,68 @@ def show_author():
     return author_lb.get(select[0])
 
 def show_books_list():
-    lb.pack_forget() 
-    author_lb.pack_forget()  
-    lb.pack() 
+    global mode
+
+    mode = "book"
+    author_lb.pack_forget()
+    au_sb.pack_forget()
+
+    lb.pack(side=LEFT)
+    sb.pack(side=LEFT,fill=Y)
+    
+    go_button.pack()
+    ans.config(text="Please select a book")
 
 def show_authors_list():
-    lb.pack_forget()  
-    author_lb.pack_forget() 
-    author_lb.pack()  
+    global mode
+    mode = "author"
+    
+    lb.pack_forget()
+    sb.pack_forget()
 
-window=Tk()
-window.geometry("500x500")
+    author_lb.pack(side=LEFT)
+    au_sb.pack(side=LEFT,fill=Y)
+    
+    go_button.pack()
+    ans.config(text="Please select an author")
+
+def go_action():
+    if mode == "book":
+        best_book()
+    elif mode == "author":
+        recommend_by_author()
+    else:
+        ans.config(text="Please choose an option first")
+
+
+window = Tk()
+
+#window.geometry("500x500")
 window.title("book recommender")
 
-sb=Scrollbar(window,width=30)
-
-lb=Listbox(window,yscrollcommand=sb.set)
-lb.pack()
-
-author_lb = Listbox(window)
-author_lb.pack()
-
-ans = Label(window)
-ans.pack()
-
-sb.pack(side=LEFT,fill=Y)
-sb.config(command=lb.yview)
-
-
-lab=Label(window,text="Select your favourite book",font=("comicsans",24,"bold"))
+lab = Label(window, text="Welcome to the \n Book Reccomender",font=("comicsans", 24, "bold"))
 lab.pack()
 
-ans=Label(window)
-ans.pack()
+book_button = Button(window, text="Recommend Based on Book", command=show_books_list)
+book_button.pack()
 
+author_button = Button(window, text="Recommend Based on Author", command=show_authors_list)
+author_button.pack()
+
+ans = Label(window, text="")
+ans.pack(pady=20)
+
+frame=Frame(window)
+frame.pack()
+
+sb = Scrollbar(frame, width=30)
+au_sb=Scrollbar(frame, width=30)
+lb = Listbox(frame, yscrollcommand=sb.set)
+author_lb = Listbox(frame,yscrollcommand=au_sb.set)
+
+
+sb.config(command=lb.yview)
+au_sb.config(command=author_lb.yview)
 
 for i, title in enumerate(books["title"]):
     lb.insert(i, title)
@@ -129,11 +161,8 @@ for i, title in enumerate(books["title"]):
 for i, author in enumerate(books["author"].unique()):
     author_lb.insert(i, author)
 
-book_button = Button(window, text="Recommend Based on Book", command=lambda: [show_books_list(), ans.config(text="Please select a book")])
-book_button.pack()
-
-author_button = Button(window, text="Recommend Based on Author", command=lambda: [show_authors_list(), ans.config(text="Please select an author")])
-author_button.pack()
+go_button = Button(window, text="Go", command=go_action)
 
 
-window.mainloop()
+
+window.mainloop() 
